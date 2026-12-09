@@ -1124,9 +1124,39 @@ jobs:
           sudo chroot "$ROOTFS_MOUNT" apt-get update
           sudo chroot "$ROOTFS_MOUNT" apt-get install -y \
             gnome-shell gnome-session gnome-terminal \
-            gdm3 firefox-esr \
+            gdm3 firefox-esr zenity policykit-1 \
             gnome-control-center
           echo "✓ GNOME installed"
+
+      - name: "Add HyperOS Switch Launcher"
+        if: ${{ inputs.desktop == 'GNOME' }}
+        run: |
+          sudo install -d "$ROOTFS_MOUNT/usr/local/libexec" "$ROOTFS_MOUNT/usr/local/bin"
+          sudo tee "$ROOTFS_MOUNT/usr/local/libexec/switch-to-hyperos" >/dev/null <<'SCRIPT'
+          #!/bin/sh
+          set -eu
+          /usr/bin/qbootctl -s a
+          /usr/bin/systemctl reboot
+          SCRIPT
+          sudo chmod 0755 "$ROOTFS_MOUNT/usr/local/libexec/switch-to-hyperos"
+          sudo tee "$ROOTFS_MOUNT/usr/local/bin/switch-to-hyperos" >/dev/null <<'SCRIPT'
+          #!/bin/sh
+          /usr/bin/zenity --question --title='Restart into HyperOS?' --text='Save your work first. The tablet will restart into HyperOS.' || exit 0
+          exec /usr/bin/pkexec /usr/local/libexec/switch-to-hyperos
+          SCRIPT
+          sudo chmod 0755 "$ROOTFS_MOUNT/usr/local/bin/switch-to-hyperos"
+          sudo tee "$ROOTFS_MOUNT/usr/share/applications/switch-to-hyperos.desktop" >/dev/null <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=Switch to HyperOS
+          Comment=Restart this tablet into HyperOS
+          Icon=system-reboot
+          Exec=/usr/local/bin/switch-to-hyperos
+          Terminal=false
+          Categories=System;
+          DESKTOP
+          sudo chmod 0644 "$ROOTFS_MOUNT/usr/share/applications/switch-to-hyperos.desktop"
+          echo "✓ HyperOS switch launcher installed"
 
       - name: "Install KDE Plasma"
         if: ${{ inputs.desktop == 'KDE Plasma' }}
