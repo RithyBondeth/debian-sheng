@@ -1124,7 +1124,7 @@ jobs:
           sudo chroot "$ROOTFS_MOUNT" apt-get update
           sudo chroot "$ROOTFS_MOUNT" apt-get install -y \
             gnome-shell gnome-session gnome-terminal \
-            gdm3 firefox-esr zenity policykit-1 \
+            gdm3 firefox-esr zenity pkexec polkitd \
             gnome-control-center
           echo "✓ GNOME installed"
 
